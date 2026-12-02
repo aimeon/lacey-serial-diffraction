@@ -1,5 +1,3 @@
-from sys import prefix
-
 import matplotlib
 matplotlib.use("Agg")
 
@@ -17,7 +15,8 @@ import tensorflow as tf
 from PIL import Image
 from skimage.morphology import reconstruction
 from skimage import filters, measure, morphology, segmentation
-model = models.load_model('standard_aug_20_50epochs.keras', compile=False)
+# The U-Net is loaded in the __main__ block from MODEL_PATH.
+model = None
 
 
 import numpy as np
@@ -373,104 +372,70 @@ if __name__ == "__main__":
     import os
     import time
 
+    # ---- configuration: set these paths before running ----
+    INPUT_DIR = "path/to/images"          # folder with input images
+    OUTPUT_DIR = "path/to/output"         # processed images, masks and metrics go here
+    MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "trained_models", "standard_aug_20_50epochs.keras")
+    REF_MASKS_DIR = None                  # folder of reference carbon masks, or None to skip IoU/recall
+    MAGNIFICATION = 25000
+
     start_time = time.time()
 
-    prefix = "_inpaint_test_only"
+    model = models.load_model(MODEL_PATH, compile=False)
 
-    new_folder = f"unet20_50_noscaling{prefix}"
+    processed_images_dir = os.path.join(OUTPUT_DIR, "processed_images")
+    masks_dir = os.path.join(OUTPUT_DIR, "grid_masks")
+    crystal_masks_dir = os.path.join(OUTPUT_DIR, "crystal_masks")
+    metrics_dir = os.path.join(OUTPUT_DIR, "grid_metrics")
+    master_metrics_path = os.path.join(metrics_dir, "grid_metrics.tsv")
+    for d in (processed_images_dir, masks_dir, crystal_masks_dir, metrics_dir):
+        os.makedirs(d, exist_ok=True)
 
-    test_images_dir = r"/home/anvy4548/projects/crystal-recognition/test_all_images"
-    ref_masks_dir = r"/home/anvy4548/projects/crystal-recognition/training_test_all_masks"
-    processed_images_dir = f"/home/anvy4548/projects/crystal-recognition/test_images/{new_folder}/processed_images"
-    os.makedirs(processed_images_dir, exist_ok=True)
-    masks_dir = f"/home/anvy4548/projects/crystal-recognition/test_images/{new_folder}/grid_masks"
-    os.makedirs(masks_dir, exist_ok=True)
+    if REF_MASKS_DIR is not None:
+        if not os.path.exists(master_metrics_path) or os.path.getsize(master_metrics_path) == 0:
+            with open(master_metrics_path, "w") as f:
+                f.write("image\tIoU\trecall\n")
 
-    coords_dir = f"/home/anvy4548/projects/crystal-recognition/test_images/{new_folder}/coords"
-    os.makedirs(coords_dir, exist_ok=True)
-
-
-
-    #master_csv = os.path.join(coords_dir, "centroids_master.csv")
-
-
-    for img in os.listdir(test_images_dir):
-        image_path = os.path.join(test_images_dir, img)
+    for img in sorted(os.listdir(INPUT_DIR)):
+        image_path = os.path.join(INPUT_DIR, img)
 
         if not img.lower().endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff")):
             continue  # Skip non-image files
 
         if not os.path.isfile(image_path):
             continue  # Skip directories
-            
+
         print(image_path)
         crystals, result_image, crystal_mask, carbon_mask = main(
-            image_path, 25000,
+            image_path, MAGNIFICATION,
             plot=True, img_return=True, return_mask=True
         )
         base = os.path.splitext(img)[0]
 
-        #per_image_csv = os.path.join(coords_dir, f"{base}_centroids.csv")
-        #write_per_image_csv(crystals, img, per_image_csv)
-
-        #append_to_master_csv(crystals, img, master_csv)
-
-        result_image_path = f"{img[:-4]}_inst"
+        result_image_path = f"{base}_inst"
         i = 1
         while os.path.exists(os.path.join(processed_images_dir, f"{result_image_path}_unet_after_random_walk_{i}.png")):
             i += 1
-            # print(i)
         result_image_path = os.path.join(processed_images_dir, f"{result_image_path}_unet_after_random_walk_{i}.png")
         print(result_image_path)
+        Image.fromarray(np.uint8(result_image)).save(result_image_path)
 
-        processed_image = Image.fromarray(np.uint8(result_image))
-        processed_image.save(result_image_path)
-
-        mask_path = os.path.join(masks_dir, f'{img[:-4]}.png')
-        mask_to_save = (carbon_mask.astype(np.uint8) * 255)
-        final_mask = Image.fromarray(mask_to_save)
-        final_mask.save(mask_path)
-
-        # crystal mask
-        crystal_masks_dir = f"/home/anvy4548/projects/crystal-recognition/test_images/{new_folder}/crystal_masks"
-        os.makedirs(crystal_masks_dir, exist_ok=True)
-
-        crystal_mask_path = os.path.join(crystal_masks_dir, f"{img[:-4]}_crystals.png")
-        Image.fromarray((crystal_mask.astype(np.uint8) * 255)).save(crystal_mask_path)
+        Image.fromarray(carbon_mask.astype(np.uint8) * 255).save(os.path.join(masks_dir, f"{base}.png"))
+        Image.fromarray(crystal_mask.astype(np.uint8) * 255).save(
+            os.path.join(crystal_masks_dir, f"{base}_crystals.png"))
 
         # ---- compare to reference grid masks if available ----
-        base = os.path.splitext(img)[0]
+        if REF_MASKS_DIR is not None:
+            ref_candidates = [
+                os.path.join(REF_MASKS_DIR, base + ext)
+                for ext in (".png", ".tif", ".tiff", ".jpg", ".jpeg")
+            ]
+            ref_path = next((p for p in ref_candidates if os.path.exists(p)), None)
+            if ref_path is not None:
+                ref_mask = _load_ref_mask(ref_path, target_shape=carbon_mask.shape)
+                iou, recall = iou_and_recall(carbon_mask, ref_mask)
+                with open(master_metrics_path, "a") as f:
+                    f.write(f"{img}\t{iou:.6f}\t{recall:.6f}\n")
 
-        # try common ref mask extensions
-        ref_candidates = [
-            os.path.join(ref_masks_dir, base + ".png"),
-            os.path.join(ref_masks_dir, base + ".tif"),
-            os.path.join(ref_masks_dir, base + ".tiff"),
-            os.path.join(ref_masks_dir, base + ".jpg"),
-            os.path.join(ref_masks_dir, base + ".jpeg"),
-        ]
-        ref_path = next((p for p in ref_candidates if os.path.exists(p)), None)
-
-        metrics_dir = f"/home/anvy4548/projects/crystal-recognition/test_images/{new_folder}/grid_metrics"
-        os.makedirs(metrics_dir, exist_ok=True)
-
-        master_metrics_path = os.path.join(metrics_dir, "grid_metrics.tsv")
-
-        # write header once
-        if not os.path.exists(master_metrics_path) or os.path.getsize(master_metrics_path) == 0:
-            with open(master_metrics_path, "w") as f:
-                f.write("image\tIoU\trecall\n")
-
-        # append one row per image
-        with open(master_metrics_path, "a") as f:
-            if ref_path is None:
-                continue  # skip images without reference mask
-
-            ref_mask = _load_ref_mask(ref_path, target_shape=carbon_mask.shape)
-            iou, recall = iou_and_recall(carbon_mask, ref_mask)
-            f.write(f"{img}\t{iou:.6f}\t{recall:.6f}\n")
-
-        # print(crystals)
         print("--- %s seconds ---" % (time.time() - start_time))
-        # break
-#

@@ -172,19 +172,15 @@ The complete segmentation-assisted workflow is implemented in:
 src/crystal_finder_inst_and_unet.py
 ```
 
-Run it from the `src` directory with the folder of TEM images and an output folder:
+Before running the script, set the configuration block at the top of its `if __name__ == "__main__":` section:
 
-```bash
-python crystal_finder_inst_and_unet.py path/to/images path/to/output
-```
+- `INPUT_DIR`: the directory containing the TEM images;
+- `OUTPUT_DIR`: the output directory;
+- `MODEL_PATH`: the trained Keras model (default `trained_models/standard_aug_20_50epochs.keras`);
+- `REF_MASKS_DIR`: a folder of reference carbon masks, if segmentation metrics should be calculated (otherwise `None`);
+- `MAGNIFICATION`: the magnification used for calibration (default 25000).
 
-Optional arguments:
-
-- `--model`: the trained Keras model (default `trained_models/standard_aug_20_50epochs.keras`);
-- `--ref-masks`: a folder of reference carbon masks, if segmentation metrics should be calculated;
-- `--magnification`: the magnification used for calibration (default 25000).
-
-The output folder receives `processed_images/`, `grid_masks/` (predicted carbon masks), `crystal_masks/` and, with `--ref-masks`, `metrics/grid_metrics.tsv`.
+The script can then be run directly from an IDE, from the `src` directory. The output directory receives `processed_images/`, `grid_masks/` (predicted carbon masks), `crystal_masks/` and, if `REF_MASKS_DIR` is set, `metrics/grid_metrics.tsv`.
 
 For each TEM image, the workflow:
 
@@ -207,7 +203,7 @@ The threshold-based reference workflow is provided in:
 src/crystal_finder_from_instamatic.py
 ```
 
-Before running the script, specify the input-image and output directories in its configuration section.
+Before running the script, set `INPUT_DIR` and `OUTPUT_DIR` in the configuration block of its `if __name__ == "__main__":` section. Set `DEBUG_STEPS = True` to also save every intermediate step for each image to `debug_steps/<image>/` in the output directory.
 
 This workflow performs crystal detection without applying the neural-network carbon mask. Its results can therefore be compared directly with those from the segmentation-assisted workflow.
 

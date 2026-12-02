@@ -118,10 +118,10 @@ def data_augmentation(
 
 
 if __name__ == "__main__":
-    input_images_directory = r"/home/anvy4548/projects/Crystal_recognition/test images/png"  # Change this to your input images directory
-    input_masks_directory = r"/home/anvy4548/projects/Crystal_recognition/test images/masks"  # Change this to your input masks directory
-    output_images_directory = r"/home/anvy4548/projects/Crystal_recognition/test images/aug/png"  # Change this to your output images directory
-    output_masks_directory = r"/home/anvy4548/projects/Crystal_recognition/test images/aug/masks"  # Change this to your output masks directory
+    input_images_directory = r"path/to/data/test images/png"  # Change this to your input images directory
+    input_masks_directory = r"path/to/data/test images/masks"  # Change this to your input masks directory
+    output_images_directory = r"path/to/data/test images/aug/png"  # Change this to your output images directory
+    output_masks_directory = r"path/to/data/test images/aug/masks"  # Change this to your output masks directory
     num_augmented_images_per_input = 2
 
     data_augmentation(input_images_directory, input_masks_directory, output_images_directory, output_masks_directory, num_augmented_images_per_input)

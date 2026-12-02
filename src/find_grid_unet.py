@@ -152,10 +152,12 @@ def find_crystals_unet(image_directory, model):
 if __name__ == "__main__":
     model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "trained_models", "standard_aug_20_50epochs.keras")
-    model = models.load_model(model_path, compile=False)
 
-    test_images_dir = "test_images"
-    processed_images_dir = "processed"
+    # ---- configuration: set these paths before running ----
+    test_images_dir = "path/to/images"        # folder with input images
+    processed_images_dir = "path/to/output"   # processed images go here
+
+    model = models.load_model(model_path, compile=False)
 
     # Create the processed folder if it doesn't exist
     if not os.path.exists(processed_images_dir):

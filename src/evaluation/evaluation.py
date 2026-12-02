@@ -10,11 +10,11 @@ from matplotlib.colors import ListedColormap
 # ===========================
 # Paths
 # ===========================
-img_dir  = "/home/anvy4548/projects/montage_100im_orig/_png"
-gt_dir   = "/home/anvy4548/projects/montage_100im_orig/crystal_masks"
-pred_dir = "/home/anvy4548/projects/crystal-recognition/results_final/intamatic_all_images/masks"
-pred_dir = r"/home/anvy4548/projects/crystal-recognition/results_final/unet20_50_noscaling_crystal_pos_test_only_3/crystal_masks"
-#pred_dir = r"/home/anvy4548/projects/crystal-recognition/test_images/unet20_50_noscaling_inpaint_test_only/crystal_masks"
+img_dir  = "path/to/montage/_png"
+gt_dir   = "path/to/montage/crystal_masks"
+#pred_dir = "path/to/data/results_final/intamatic_all_images/masks"
+pred_dir = r"path/to/data/results_final/unet20_50_noscaling_crystal_pos_test_only_3/crystal_masks"
+#pred_dir = r"path/to/data/test_images/unet20_50_noscaling_inpaint_test_only/crystal_masks"
 
 #fname = next(f for f in os.listdir(gt_dir) if f.lower().endswith("99.png"))
 #print("Using:", fname)

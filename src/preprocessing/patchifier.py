@@ -96,10 +96,10 @@ def patchify_dataset(
 
 
 if __name__ == "__main__":
-    img_dir = r"/home/anvy4548/projects/Crystal_recognition/test images/png"
-    mask_dir = r"/home/anvy4548/projects/Crystal_recognition/test images/masks"
-    out_img = r"/home/anvy4548/projects/Crystal_recognition/test images/patches_for_training/images"
-    out_mask = r"/home/anvy4548/projects/Crystal_recognition/test images/patches_for_training/masks"
+    img_dir = r"path/to/data/test images/png"
+    mask_dir = r"path/to/data/test images/masks"
+    out_img = r"path/to/data/test images/patches_for_training/images"
+    out_mask = r"path/to/data/test images/patches_for_training/masks"
 
     # use_max_side=True  → clamp to max_side if too big
     # use_max_side=False → shrink to largest multiple of patch_size

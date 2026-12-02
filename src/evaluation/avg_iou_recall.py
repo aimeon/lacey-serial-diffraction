@@ -44,7 +44,7 @@ def main(path):
 
 if __name__ == "__main__":
     metrics_tsv = (
-        "/home/anvy4548/projects/crystal-recognition/"
+        "path/to/data/"
         "test_images/unet20_50_noscaling/grid_metrics/grid_metrics.tsv"
     )
     main(metrics_tsv)

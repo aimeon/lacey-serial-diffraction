@@ -1,8 +1,8 @@
 from pathlib import Path
 import cv2
 
-src = Path("/media/anvy4548/T7/montage_100im_orig/grid_masks")
-dst = Path("/home/anvy4548/projects/crystal-recognition/training_test_all_masks")
+src = Path("path/to/montage/grid_masks")
+dst = Path("path/to/data/training_test_all_masks")
 dst.mkdir(parents=True, exist_ok=True)
 
 for p in src.iterdir():

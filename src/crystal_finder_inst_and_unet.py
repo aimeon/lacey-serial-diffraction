@@ -14,7 +14,7 @@ import tensorflow as tf
 from PIL import Image
 from skimage.morphology import reconstruction
 from skimage import filters, measure, morphology, segmentation
-# The U-Net is loaded in the __main__ block from the --model argument.
+# The U-Net is loaded in the __main__ block from MODEL_PATH.
 model = None
 
 
@@ -427,31 +427,19 @@ def get_unique_result_path(processed_dir, base_name):
             return candidate
         i += 1
 
-def parse_args():
-    import argparse
-
-    default_model = Path(__file__).resolve().parent / "trained_models" / "standard_aug_20_50epochs.keras"
-    parser = argparse.ArgumentParser(
-        description="Segment the carbon support with the U-Net and detect crystals in every image of a folder."
-    )
-    parser.add_argument("input_dir", type=Path, help="folder with input images (.png, .jpg, .tif)")
-    parser.add_argument("output_dir", type=Path, help="folder for processed images, masks and metrics")
-    parser.add_argument("--model", type=Path, default=default_model,
-                        help="trained U-Net .keras file (default: trained_models/standard_aug_20_50epochs.keras)")
-    parser.add_argument("--ref-masks", type=Path, default=None,
-                        help="optional folder of reference carbon masks; if given, IoU and recall are written")
-    parser.add_argument("--magnification", type=int, default=25000,
-                        help="magnification used for calibration (default: 25000)")
-    return parser.parse_args()
-
-
 if __name__ == "__main__":
-    args = parse_args()
+    # ---- configuration: set these paths before running ----
+    INPUT_DIR = Path("path/to/images")    # folder with input images
+    OUTPUT_DIR = Path("path/to/output")   # processed images, masks and metrics go here
+    MODEL_PATH = Path(__file__).resolve().parent / "trained_models" / "standard_aug_20_50epochs.keras"
+    REF_MASKS_DIR = None                  # Path to reference carbon masks, or None to skip IoU/recall
+    MAGNIFICATION = 25000
+
     script_start = time.time()
 
-    model = models.load_model(str(args.model), compile=False)
+    model = models.load_model(str(MODEL_PATH), compile=False)
 
-    output_root = args.output_dir
+    output_root = OUTPUT_DIR
     processed_images_dir = output_root / "processed_images"
     masks_dir = output_root / "grid_masks"
     crystal_masks_dir = output_root / "crystal_masks"
@@ -461,12 +449,12 @@ if __name__ == "__main__":
     for d in (processed_images_dir, masks_dir, crystal_masks_dir, metrics_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    if args.ref_masks is not None:
+    if REF_MASKS_DIR is not None:
         ensure_metrics_file(master_metrics_path)
 
     valid_exts = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 
-    for image_path in sorted(args.input_dir.iterdir()):
+    for image_path in sorted(INPUT_DIR.iterdir()):
         if not image_path.is_file() or image_path.suffix.lower() not in valid_exts:
             continue
 
@@ -475,7 +463,7 @@ if __name__ == "__main__":
 
         crystals, result_image, crystal_mask, carbon_mask = main(
             image_path,
-            args.magnification,
+            MAGNIFICATION,
             plot=True,
             img_return=True,
             return_mask=True,
@@ -486,8 +474,8 @@ if __name__ == "__main__":
         Image.fromarray(carbon_mask.astype(np.uint8) * 255).save(masks_dir / f"{base}.png")
         Image.fromarray(crystal_mask.astype(np.uint8) * 255).save(crystal_masks_dir / f"{base}.png")
 
-        if args.ref_masks is not None:
-            ref_path = find_reference_mask(args.ref_masks, base)
+        if REF_MASKS_DIR is not None:
+            ref_path = find_reference_mask(REF_MASKS_DIR, base)
             if ref_path is not None:
                 ref_mask = _load_ref_mask(ref_path, target_shape=carbon_mask.shape)
                 iou, recall = iou_and_recall(carbon_mask, ref_mask)

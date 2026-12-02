@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 # ----------------- CONFIG -----------------
 new_folder = "unet20_50_noscaling_training_only"
 
-root = "/home/anvy4548/projects/crystal-recognition/test_images"
+root = "path/to/data/test_images"
 metrics_tsv = os.path.join(root, new_folder, "grid_metrics", "grid_metrics.tsv")
 
 processed_images_dir = os.path.join(root, new_folder, "processed_images")

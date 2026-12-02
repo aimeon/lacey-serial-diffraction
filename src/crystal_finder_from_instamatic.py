@@ -308,60 +308,38 @@ def main(image_path, spread=20, plot=False, img_return=True, return_mask=False, 
 
 
 if __name__ == "__main__":
+    # ---- configuration: set these paths before running ----
+    INPUT_DIR = "path/to/images"          # folder with input images
+    OUTPUT_DIR = "path/to/output"         # processed images and crystal masks go here
+    SPREAD = 20
+    DEBUG_STEPS = False                   # True: also save every intermediate step per image
 
-    base_dir = "/home/anvy4548/projects/crystal-recognition/results_final/intamatic_all_images"
-
-    test_image_path = r"/home/anvy4548/projects/montage_100im_orig/_png/mont_0042.png"
-    debug_dir = os.path.join(base_dir, "debug_steps_IM", "mont_0042")
-
-    test_img = cv2.imread(test_image_path, cv2.IMREAD_GRAYSCALE)
-    test_img = np.array(Image.fromarray(test_img).resize((512, 512)))
-
-    visualize_steps(test_img, out_dir=debug_dir)
-
-
-    sys.exit()
-
-    base_dir = r"C:\Users\linav\Desktop\GME-t-SerialED\GME-t-SerialED\processed_IM"
-
-    test_images_dir =  r"C:\Users\linav\Desktop\GME-t-SerialED\GME-t-SerialED\all_overview_images"
-    output_dir = os.path.join(base_dir, "processed")
-    mask_dir = os.path.join(base_dir, "masks")
-    coords_dir = os.path.join(base_dir, "coords")
-
-
+    output_dir = os.path.join(OUTPUT_DIR, "processed")
+    mask_dir = os.path.join(OUTPUT_DIR, "masks")
     os.makedirs(output_dir, exist_ok=True)
     os.makedirs(mask_dir, exist_ok=True)
-    os.makedirs(coords_dir, exist_ok=True)
 
-    master_csv = os.path.join(coords_dir, "centroids_master.csv")
-
-    for img_name in sorted(os.listdir(test_images_dir)):
-        if not img_name.endswith(".png"):
+    for img_name in sorted(os.listdir(INPUT_DIR)):
+        if not img_name.lower().endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff")):
             continue
 
-        image_path = os.path.join(test_images_dir, img_name)
+        image_path = os.path.join(INPUT_DIR, img_name)
+        base_name = os.path.splitext(img_name)[0]
+        print(f"Processing: {image_path}")
+
+        debug_dir = os.path.join(OUTPUT_DIR, "debug_steps", base_name) if DEBUG_STEPS else None
 
         crystals, result_image, mask = main(
             image_path,
-            spread=20,
+            spread=SPREAD,
             plot=True,
             img_return=True,
-            return_mask=True
+            return_mask=True,
+            debug_dir=debug_dir,
         )
 
-        base_name = os.path.splitext(img_name)[0]
+        Image.fromarray(result_image).save(os.path.join(output_dir, f"{base_name}.png"))
+        Image.fromarray(mask.astype(np.uint8) * 255).save(os.path.join(mask_dir, f"{base_name}.png"))
 
-        print(f"Processing: {image_path}")
-
-        # save processed image
-        output_path = os.path.join(output_dir, f"{base_name}.png")
-        Image.fromarray(result_image).save(output_path)
-
-        # save mask
-        mask_path = os.path.join(mask_dir, f"{base_name}.png")
-        mask_to_save = (mask.astype(np.uint8) * 255)
-        Image.fromarray(mask_to_save).save(mask_path)
-
-        print(f"Saved to: {base_dir}")
+        print(f"Saved to: {OUTPUT_DIR}")
         print("-" * 30)
