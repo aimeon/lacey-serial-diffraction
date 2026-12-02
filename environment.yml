@@ -6,13 +6,14 @@ dependencies:
   - numpy<2
   - scipy
   - opencv
-  - scikit-image
+  - scikit-image<0.28  # binary_closing/erosion/dilation are removed in 0.28
   - scikit-learn
   - pandas
   - matplotlib
   - tifffile
   - pillow
   - tqdm
+  - pytest
   - pip
   - pip:
       - tensorflow==2.15.*

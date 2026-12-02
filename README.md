@@ -159,6 +159,23 @@ The crystal-level evaluation uses the centroid-in-reference-mask rule described
 in the associated manuscript: a detected region is counted as a true positive
 when its selected centroid lies inside a manually annotated crystal region.
 
+## Tests
+
+The tests use small synthetic images (dark round "crystals" on a bright
+background) and do not need any data. Run them from the repository root:
+
+```bash
+pytest
+```
+
+`tests/test_instamatic.py` covers the threshold-only workflow.
+`tests/test_unet_workflow.py` covers the U-Net helpers (patch-wise prediction,
+IoU/recall, carbon masking) with a fake model in place of the trained network;
+it is skipped when TensorFlow is not installed.
+
+On GitHub, `.github/workflows/tests.yml` builds the environment from
+`environment.yml` and runs the tests on every push.
+
 ## Reproducibility notes
 
 - Data paths are not stored in Git and must be supplied locally.
