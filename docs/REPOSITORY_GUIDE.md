@@ -172,17 +172,19 @@ The complete segmentation-assisted workflow is implemented in:
 src/crystal_finder_inst_and_unet.py
 ```
 
-Before running the script, specify:
+Run it from the `src` directory with the folder of TEM images and an output folder:
 
-- the path to the trained Keras model;
-- the directory containing the TEM images;
-- the output directory for predicted carbon masks;
-- the output directory for detected crystal masks;
-- the output directory for visualizations;
-- the output directory for target coordinates;
-- the reference-mask directory, if segmentation metrics should be calculated.
+```bash
+python crystal_finder_inst_and_unet.py path/to/images path/to/output
+```
 
-The script can then be run directly from an IDE.
+Optional arguments:
+
+- `--model`: the trained Keras model (default `trained_models/standard_aug_20_50epochs.keras`);
+- `--ref-masks`: a folder of reference carbon masks, if segmentation metrics should be calculated;
+- `--magnification`: the magnification used for calibration (default 25000).
+
+The output folder receives `processed_images/`, `grid_masks/` (predicted carbon masks), `crystal_masks/` and, with `--ref-masks`, `metrics/grid_metrics.tsv`.
 
 For each TEM image, the workflow:
 

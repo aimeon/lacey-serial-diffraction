@@ -322,9 +322,9 @@ if __name__ == "__main__":
 
     sys.exit()
 
-    base_dir = "/home/anvy4548/projects/crystal-recognition/results_final/intamatic_all_images"
+    base_dir = r"C:\Users\linav\Desktop\GME-t-SerialED\GME-t-SerialED\processed_IM"
 
-    test_images_dir =  "/home/anvy4548/projects/crystal-recognition/training_test_all_images/"
+    test_images_dir =  r"C:\Users\linav\Desktop\GME-t-SerialED\GME-t-SerialED\all_overview_images"
     output_dir = os.path.join(base_dir, "processed")
     mask_dir = os.path.join(base_dir, "masks")
     coords_dir = os.path.join(base_dir, "coords")

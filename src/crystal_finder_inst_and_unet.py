@@ -1,5 +1,3 @@
-from sys import prefix
-
 import matplotlib
 matplotlib.use("Agg")
 
@@ -16,7 +14,8 @@ import tensorflow as tf
 from PIL import Image
 from skimage.morphology import reconstruction
 from skimage import filters, measure, morphology, segmentation
-model = models.load_model('standard_aug_20_50epochs.keras', compile=False)
+# The U-Net is loaded in the __main__ block from the --model argument.
+model = None
 
 
 import numpy as np
@@ -428,89 +427,73 @@ def get_unique_result_path(processed_dir, base_name):
             return candidate
         i += 1
 
+def parse_args():
+    import argparse
+
+    default_model = Path(__file__).resolve().parent / "trained_models" / "standard_aug_20_50epochs.keras"
+    parser = argparse.ArgumentParser(
+        description="Segment the carbon support with the U-Net and detect crystals in every image of a folder."
+    )
+    parser.add_argument("input_dir", type=Path, help="folder with input images (.png, .jpg, .tif)")
+    parser.add_argument("output_dir", type=Path, help="folder for processed images, masks and metrics")
+    parser.add_argument("--model", type=Path, default=default_model,
+                        help="trained U-Net .keras file (default: trained_models/standard_aug_20_50epochs.keras)")
+    parser.add_argument("--ref-masks", type=Path, default=None,
+                        help="optional folder of reference carbon masks; if given, IoU and recall are written")
+    parser.add_argument("--magnification", type=int, default=25000,
+                        help="magnification used for calibration (default: 25000)")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-
-
-
-
+    args = parse_args()
     script_start = time.time()
 
-    prefix = "_test_only_3"
-    new_folder = f"unet20_50_noscaling_crystal_pos{prefix}"
+    model = models.load_model(str(args.model), compile=False)
 
-    root = Path("/home/anvy4548/projects/crystal-recognition")
-    test_images_dir = root / "training_test_all_images"
-    ref_masks_dir = root / "training_test_all_masks"
+    output_root = args.output_dir
+    processed_images_dir = output_root / "processed_images"
+    masks_dir = output_root / "grid_masks"
+    crystal_masks_dir = output_root / "crystal_masks"
+    metrics_dir = output_root / "metrics"
+    master_metrics_path = metrics_dir / "grid_metrics.tsv"
 
-    # ---- one main output folder ----
-    output_root = root / "results_final" / new_folder
+    for d in (processed_images_dir, masks_dir, crystal_masks_dir, metrics_dir):
+        d.mkdir(parents=True, exist_ok=True)
 
-    image_path = r"/home/anvy4548/projects/montage_100im_orig/_png/mont_0042.png"
-    test_img = cv2.imread(str(image_path), cv2.IMREAD_GRAYSCALE)
-    test_img = np.array(Image.fromarray(test_img).resize((512, 512)))
+    if args.ref_masks is not None:
+        ensure_metrics_file(master_metrics_path)
 
-    visualize_steps(test_img, out_dir=output_root / "debug_steps")
+    valid_exts = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 
-    #
-    # processed_images_dir = output_root / "processed_images"
-    # masks_dir = output_root / "grid_masks"
-    # crystal_masks_dir = output_root / "crystal_masks"
-    # coords_dir = output_root / "coords"
-    # metrics_dir = output_root / "metrics"
-    #
-    # master_metrics_path = metrics_dir / "grid_metrics.tsv"
-    #
-    # # create all folders
-    # for d in (
-    #     processed_images_dir,
-    #     masks_dir,
-    #     crystal_masks_dir,
-    #     coords_dir,
-    #     metrics_dir,
-    # ):
-    #     d.mkdir(parents=True, exist_ok=True)
-    #
-    # ensure_metrics_file(master_metrics_path)
-    #
-    # valid_exts = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
-    #
-    # for image_path in test_images_dir.iterdir():
-    #     if not image_path.is_file() or image_path.suffix.lower() not in valid_exts:
-    #         continue
-    #
-    #     image_start = time.time()
-    #     print(image_path)
-    #
-    #     crystals, result_image, crystal_mask, carbon_mask = main(
-    #         image_path,
-    #         25000,
-    #         plot=True,
-    #         img_return=True,
-    #         return_mask=True,
-    #     )
-    #
-    #     base = image_path.stem
-    #
-    #     # processed image
-    #     result_image_path = processed_images_dir / f"{base}.png"
-    #     Image.fromarray(np.uint8(result_image)).save(result_image_path)
-    #
-    #     # grid mask
-    #     grid_mask_path = masks_dir / f"{base}.png"
-    #     Image.fromarray((carbon_mask.astype(np.uint8) * 255)).save(grid_mask_path)
-    #
-    #     # crystal mask
-    #     crystal_mask_path = crystal_masks_dir / f"{base}.png"
-    #     Image.fromarray((crystal_mask.astype(np.uint8) * 255)).save(crystal_mask_path)
-    #
-    #     # metrics
-    #     ref_path = find_reference_mask(ref_masks_dir, base)
-    #     if ref_path is not None:
-    #         ref_mask = _load_ref_mask(ref_path, target_shape=carbon_mask.shape)
-    #         iou, recall = iou_and_recall(carbon_mask, ref_mask)
-    #         with master_metrics_path.open("a") as f:
-    #             f.write(f"{image_path.name}\t{iou:.6f}\t{recall:.6f}\n")
-    #
-    #     print(f"--- {time.time() - image_start:.2f} s ---")
-    #
-    # print(f"Total runtime: {time.time() - script_start:.2f} s")
+    for image_path in sorted(args.input_dir.iterdir()):
+        if not image_path.is_file() or image_path.suffix.lower() not in valid_exts:
+            continue
+
+        image_start = time.time()
+        print(image_path)
+
+        crystals, result_image, crystal_mask, carbon_mask = main(
+            image_path,
+            args.magnification,
+            plot=True,
+            img_return=True,
+            return_mask=True,
+        )
+
+        base = image_path.stem
+        Image.fromarray(np.uint8(result_image)).save(processed_images_dir / f"{base}.png")
+        Image.fromarray(carbon_mask.astype(np.uint8) * 255).save(masks_dir / f"{base}.png")
+        Image.fromarray(crystal_mask.astype(np.uint8) * 255).save(crystal_masks_dir / f"{base}.png")
+
+        if args.ref_masks is not None:
+            ref_path = find_reference_mask(args.ref_masks, base)
+            if ref_path is not None:
+                ref_mask = _load_ref_mask(ref_path, target_shape=carbon_mask.shape)
+                iou, recall = iou_and_recall(carbon_mask, ref_mask)
+                with master_metrics_path.open("a") as f:
+                    f.write(f"{image_path.name}\t{iou:.6f}\t{recall:.6f}\n")
+
+        print(f"--- {time.time() - image_start:.2f} s ---")
+
+    print(f"Total: {time.time() - script_start:.2f} s")

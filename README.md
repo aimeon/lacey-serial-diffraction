@@ -131,12 +131,18 @@ configuration cell before running it.
 6. assign target positions to the detected regions;
 7. optionally save masks, visualizations, coordinates and evaluation metrics.
 
-The workflow scripts were developed and run in a Python environment with
-dataset-specific paths specified in their configuration sections. To apply the
-workflow to a new image set, update the input and output directories in the
-`if __name__ == "__main__":` section of
-`src/crystal_finder_inst_and_unet.py` and run the script from the `src`
-directory.
+To apply the workflow to a folder of images, run the script from the `src`
+directory with the input and output folders:
+
+```bash
+python crystal_finder_inst_and_unet.py path/to/images path/to/output
+```
+
+Optional arguments: `--model` (defaults to
+`trained_models/standard_aug_20_50epochs.keras`), `--ref-masks` (a folder of
+reference carbon masks; IoU and recall are then written to
+`metrics/grid_metrics.tsv`) and `--magnification` (default 25000). Run with
+`--help` for details.
 
 The threshold-only reference workflow is provided in
 `src/crystal_finder_from_instamatic.py`.
