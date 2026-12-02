@@ -1,0 +1,32 @@
+name: tests
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash -el {0}  # login shell so the conda environment is active
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create conda environment from environment.yml
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+
+      - name: Show versions
+        run: |
+          python --version
+          python -c "import numpy, skimage, tensorflow as tf; print('numpy', numpy.__version__, '| scikit-image', skimage.__version__, '| tensorflow', tf.__version__)"
+
+      - name: Run tests
+        env:
+          MPLBACKEND: Agg
+        run: pytest -v -rs
